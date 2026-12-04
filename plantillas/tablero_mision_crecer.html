@@ -229,7 +229,7 @@ select.cbh{display:none!important}
 .fe li{flex-wrap:wrap;row-gap:2px}.fe li span{flex-basis:100%;padding-left:0}
 @media (min-width:601px){.fe li{flex-wrap:nowrap}.fe li span{flex-basis:auto}}
 .src b{overflow-wrap:anywhere}
-</style>
+.bv.tip{position:relative;cursor:help}.bv.tip:hover::after,.bv.tip:focus::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:50;width:230px;padding:8px 10px;border-radius:6px;background:#16222C;color:#fff;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.25)}.bv.tip:hover::before,.bv.tip:focus::before{content:'';position:absolute;left:14px;top:calc(100% + 1px);border:5px solid transparent;border-bottom-color:#16222C;z-index:50}.bv.tip:focus{outline:2px solid #1F6FB2;outline-offset:2px}</style>
 
 <div class="wrap">
   <header class="top">
@@ -406,7 +406,7 @@ let last=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=x=>x==null?'—':(Math.round(x*1000+1e-9)/10).toFixed(1).replace('.',',')+' %';
-const fmtP=p=>String(Math.round(p*100+1e-9)/100).replace('.',',');
+const fmtP=p=>String(Math.round(p*100+1e-9)/100).replace('.',',');const pq=p=>(Math.round(p*500+1e-9)/10).toFixed(1).replace('.',',')+'\u00a0%';
 const HEAT=['#eef1ef','#cdebd6','#86cfa0','#2f9a63','#0b5134'];
 const hs=p=>'background:'+heat(p)+';color:'+(p>=1?'#ffffff':'#13261d');
 const heat=p=>HEAT[p<=0?0:p<0.5?1:p<1?2:p<1.5?3:4];
@@ -526,7 +526,7 @@ function board(L){
     const sec=temas.filter(t=>/^Sectores estratégicos/i.test(t)),reg=temas.filter(t=>!/^Sectores estratégicos/i.test(t));
     const m=e.name.match(/^Eje (\d)\.\s*(.*)$/);
     let h=`<div class="bcol"><div class="bhead"><span class="bk">${m?'EJE '+m[1]:'5 LÍNEAS'}</span><h3>${esc(m?m[2]:e.name)}</h3>
-      ${fk?(()=>{const q=fk.ejeProm[e.idx];return `<div class="bavg"><span class="bv" style="${hs(q)}" title="Promedio de ${esc(fk.name)}: ${fmtP(q)} de 0 a 2">${band(q)[2]}</span><span>Nivel de <b>${esc(fk.name)}</b><br>en ${CFG.mc?'la Misión Crecer':'este eje'}</span></div><div class="kbh"><span class="gtag" style="${hs(p)}" title="Promedio de todos: ${fmtP(p)}">Todos los cooperantes: ${band(p)[2]}</span>${fk.comport?`<span class="trend tr-${fk.comport}">Tendencia ${fk.comport.toLowerCase()}</span>`:''}</div>`;})():`<div class="bavg"><span class="bv" style="${hs(p)}" title="Promedio ${fmtP(p)} de 0 a 2">${band(p)[2]}</span><span>${CFG.mc?'Nivel de la Misión Crecer':'Nivel del eje'}<br>(todos los cooperantes)</span></div>`}
+      ${fk?(()=>{const q=fk.ejeProm[e.idx];return `<div class="bavg"><span class="bv tip" tabindex="0" style="${hs(q)}" data-tip="${esc(fk.name)}: ${fmtP(q)} en la escala de 0 a 2, que equivale a ${pq(q)} en la escala de 0 % a 100 %">${band(q)[2]}</span><span>Nivel de <b>${esc(fk.name)}</b><br>en ${CFG.mc?'la Misión Crecer':'este eje'}</span></div><div class="kbh"><span class="gtag" style="${hs(p)}" title="Promedio de todos: ${fmtP(p)}">Todos los cooperantes: ${band(p)[2]}</span>${fk.comport?`<span class="trend tr-${fk.comport}">Tendencia ${fk.comport.toLowerCase()}</span>`:''}</div>`;})():`<div class="bavg"><span class="bv tip" tabindex="0" style="${hs(p)}" data-tip="Todos los cooperantes: ${fmtP(p)} en la escala de 0 a 2, que equivale a ${pq(p)} en la escala de 0 % a 100 %">${band(p)[2]}</span><span>${CFG.mc?'Nivel de la Misión Crecer':'Nivel del eje'}<br>(todos los cooperantes)</span></div>`}
       ${fk?`<p><b>${esc(fk.name)}</b>: <b>${fk.ejeN2[e.idx]}</b> de ${its.length} ítems formalizados · <b>${fk.ejeN1[e.idx]}</b> con interés · <b>${its.filter(x=>fk.levels[x.i]===0).length}</b> no priorizados${(()=>{const nr=its.filter(x=>fk.levels[x.i]==null).length;return nr?` · <b>${nr}</b> sin respuesta`:'';})()}</p><div class="bmec"><span>Mecanismo principal de ${esc(fk.name)}</span><i>${esc(msh(fk.mecanismo)||'Sin dato')}</i></div><p class="bo">${fk.oppEjes.includes(e.idx)?'El escritorio señala la Misión Crecer como <b>oportunidad</b> de nueva cooperación':'El escritorio no señala la Misión Crecer como oportunidad'} · ${temas.length} líneas · ${its.length} ítems</p>`:`<p><b>${f}</b> de ${N} cooperantes con al menos un ítem formalizado · <b>${o}</b> solo con interés</p>
       ${(()=>{const ks=L.filter(k=>k.ejeN2[e.idx]>0),c={};ks.forEach(k=>{const m=msh(k.mecanismo);c[m]=(c[m]||0)+1;});const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]);return ent.length?`<div class="bmec"><span>Mecanismo principal de quienes lo tienen formalizado</span>${ent.map(([m,n])=>`<i>${esc(m)} <b>${n}</b></i>`).join('')}</div>`:'';})()}
       ${(()=>{const ks=L.filter(k=>k.ejeN2[e.idx]>0),c={Creciente:0,Estable:0,Decreciente:0};ks.forEach(k=>{if(c[k.comport]!=null)c[k.comport]++;});return ks.length?`<div class="btr"><span>Tendencia de quienes lo tienen formalizado (no entra en el cálculo)</span><b class="trend tr-Creciente">${c.Creciente} creciente${c.Creciente===1?'':'s'}</b><b class="trend tr-Estable">${c.Estable} estable${c.Estable===1?'':'s'}</b><b class="trend tr-Decreciente">${c.Decreciente} decreciente${c.Decreciente===1?'':'s'}</b></div>`:'';})()}
