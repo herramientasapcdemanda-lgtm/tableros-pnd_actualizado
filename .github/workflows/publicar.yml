@@ -25,6 +25,7 @@ jobs:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Preparar Python
@@ -41,14 +42,25 @@ jobs:
         run: python scripts/construir.py
 
       - name: Guardar los tableros generados
+        env:
+          MENSAJE_COMMIT: ${{ github.event.head_commit.message }}
         run: |
           git config user.name "Publicador de tableros"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A publicado visor reportes
-          if git diff --cached --quiet; then
-            echo "No hubo cambios que guardar."
-            exit 0
-          fi
-          git commit -m "Publicación automática de los tableros"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for intento in 1 2 3; do
+            git add -A publicado visor reportes
+            if git diff --cached --quiet; then
+              echo "No hubo cambios que guardar."
+              exit 0
+            fi
+            git commit -m "Publicación automática de los tableros"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Hubo otro cambio al mismo tiempo. Se toma la versión más reciente y se vuelve a generar (intento $intento)."
+            git fetch origin main
+            git reset --hard origin/main
+            python scripts/construir.py
+          done
+          echo "No se pudo guardar después de 3 intentos."
+          exit 1
