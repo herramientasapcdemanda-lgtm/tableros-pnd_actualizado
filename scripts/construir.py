@@ -341,12 +341,12 @@ function clean(){var f=document.getElementById('ficha');if(!f)return;
  f.querySelectorAll('.st').forEach(function(st){var sp=st.querySelector('span');if(sp&&/Posici|Tendencia/.test(sp.textContent))st.remove();});
  f.querySelectorAll('dl.ctx dt').forEach(function(dt){if(RX.test(dt.textContent)){var dd=dt.nextElementSibling;if(dd&&dd.tagName==='DD')dd.remove();dt.remove();}});
  f.querySelectorAll('span').forEach(function(sp){if(sp.childElementCount===0&&sp.textContent.indexOf(' · el escritorio ve oportunidad aquí')>=0)sp.textContent=sp.textContent.replace(' · el escritorio ve oportunidad aquí','');});}
-function foot(){var ft=document.getElementById('foot');if(ft){[].slice.call(ft.children).forEach(function(d){if(/Sin información diligenciada/.test(d.textContent))d.remove();});ft.querySelectorAll('div').forEach(function(d){if(d.innerHTML.indexOf(' La tendencia se muestra como dato de contexto y no suma puntos.')>=0)d.innerHTML=d.innerHTML.replace(' La tendencia se muestra como dato de contexto y no suma puntos.','');});}
+function foot(){var sr=document.getElementById('src');if(sr&&sr.textContent!==C.pie)sr.textContent=C.pie;var ft=document.getElementById('foot');if(ft){[].slice.call(ft.children).forEach(function(d){if(/Sin información diligenciada/.test(d.textContent))d.remove();});ft.querySelectorAll('div').forEach(function(d){if(d.innerHTML.indexOf(' La tendencia se muestra como dato de contexto y no suma puntos.')>=0)d.innerHTML=d.innerHTML.replace(' La tendencia se muestra como dato de contexto y no suma puntos.','');});}
  var bp=document.querySelector('#secBoard .head p');if(bp&&/qué cooperantes/.test(bp.textContent))bp.textContent='Nivel de priorización de '+C.name+' en cada eje y en cada temática, calculado con el promedio de sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada eje completo; debajo, el de cada temática. Haga clic en una temática para ver sus ítems.';}
 function init(){var h=document.querySelector('header.top h1');if(h)h.textContent=C.titulo;document.title=C.titulo;
  if(!document.getElementById('refCoop')){var hd=document.querySelector('header.top');if(hd)hd.insertAdjacentHTML('afterend',C.ref);}
  sel('bCoop');sel('selCoop');clean();foot();
- var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});
+ var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});var sr=document.getElementById('src');if(sr&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(sr,{childList:true,characterData:true,subtree:true});
  var f=document.getElementById('ficha');if(f&&window.MutationObserver)new MutationObserver(clean).observe(f,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.addEventListener('load',function(){sel('bCoop');sel('selCoop');clean();foot();});})();</script>"""
@@ -392,7 +392,7 @@ def calculos(M, P, E):
 
 
 METODO = (
-    '<section class="card col" id="metodoCoop"><div class="head"><div class="t"><h2>Acerca de este ejercicio</h2></div></div><div class="met">'
+    '<section class="card col" id="metodoCoop"><div class="head"><div class="t"><h2>Nota metodológica</h2></div></div><div class="met">'
     '<h3>¿Qué es?</h3>'
     '<p>Es un ejercicio de alineación que hizo la Agencia Presidencial de Cooperación Internacional de Colombia (APC-Colombia) para identificar en qué ejes y temáticas del Plan Nacional de Desarrollo (PND) 2026-2030 se concentran las prioridades de cada cooperante bilateral y multilateral. '
     'Los equipos de APC-Colombia que acompañan a cada cooperante diligenciaron una matriz con las posibles prioridades de cada cooperante, según su conocimiento de su trabajo en Colombia.</p>'
@@ -410,8 +410,9 @@ METODO = (
     '<p>Un porcentaje que parece bajo no significa poca cooperación. El PND abarca muchos temas y ningún cooperante trabaja en todos: lo esperado es que cada uno se concentre en algunos ejes. '
     'Por eso conviene leer el resultado junto con los promedios de referencia y mirar en qué ejes y temáticas se concentran las prioridades.</p>'
     '<h3>Resultados preliminares</h3>'
-    '<p>Los resultados son preliminares. APC-Colombia está validando las alineaciones con cada cooperante que participó en el ejercicio, por lo que los valores pueden cambiar. '
-    'Si al revisar la herramienta considera necesario algún ajuste, comuníquese con su enlace territorial en APC-Colombia.</p>'
+    '<p>Es importante resaltar que los resultados de este ejercicio son preliminares y requieren una validación técnica por parte de los cooperantes. '
+    'Por tal motivo, APC-Colombia se encuentra adelantando actualmente el proceso de validación correspondiente, por lo que la información presentada está sujeta a ajustes y precisiones derivadas de dicho ejercicio. '
+    'Si al revisar la herramienta considera necesario algún ajuste, comuníquese con su enlace en APC-Colombia.</p>'
     '</div></section>')
 
 
@@ -435,8 +436,7 @@ def bloque_referencia(nombre, C, ejes7, otro, etiqueta_otro):
             'frente a los promedios de referencia. La alineación general es el promedio de los 7 ejes; la Misión Crecer se calcula aparte, con ítems ponderados.</p></div></div>'
             '<div class="refc"><table class="reft"><thead><tr><th>Componente</th><th>Escala 0 a 2</th><th>Porcentaje</th><th>Nivel</th>'
             '<th>Promedio de los %d cooperantes</th><th>Promedio de los %d %s</th></tr></thead><tbody>%s</tbody></table></div>'
-            '<p class="refnote">Resultados preliminares: APC-Colombia está validando las alineaciones con cada cooperante, por lo que pueden variar. '
-            'Si considera necesario algún ajuste, comuníquese con su enlace territorial en APC-Colombia.</p>'
+            '<p class="refnote">Resultados preliminares, sujetos a la validación técnica que APC-Colombia adelanta con los cooperantes. Si considera necesario algún ajuste, comuníquese con su enlace en APC-Colombia.</p>'
             '<p class="refnav"><a href="%s">%s →</a></p></section>'
             % (esc(nombre), len(C), len(grupo), gl, tr, otro, etiqueta_otro)) + METODO
 
@@ -486,9 +486,10 @@ AVISO = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name
 .c{max-width:620px;margin:12vh auto;background:#fff;border-radius:10px;padding:36px 40px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 .o{font-size:13px;color:#5A6470;margin:0 0 10px}h1{font-size:22px;margin:0 0 16px;color:#0B3A6E}p{line-height:1.55;margin:0 0 12px}</style></head>
 <body><div class="c"><p class="o">APC-Colombia · Dirección de Gestión de Demanda de Cooperación Internacional</p>
-<h1>Herramienta de alineación con el PND 2026–2030</h1>
+<h1>Herramienta de alineación con el Plan Nacional de Desarrollo (PND) 2026–2030</h1>
 <p>Esta versión de la herramienta fue actualizada.</p>
-<p>Para consultar sus resultados, solicite el enlace vigente a su enlace territorial en APC-Colombia.</p></div></body></html>
+<p>Para consultar sus resultados, solicite la dirección vigente a su enlace en APC-Colombia.</p>
+<p class="o" style="margin:24px 0 0">© __ANIO__ Agencia Presidencial de Cooperación Internacional de Colombia (APC-Colombia). Todos los derechos reservados.</p></div></body></html>
 """
 
 
@@ -529,6 +530,9 @@ def bloque_fuentes(E, k, conf):
             '</section>' % (esc(k["name"]), li))
 
 
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
 def paginas_cooperantes(M, P, E, seed_base):
     C, ejes7 = calculos(M, P, E)
     d = enlaces(sorted(C))
@@ -538,6 +542,8 @@ def paginas_cooperantes(M, P, E, seed_base):
         shutil.rmtree(viejo, ignore_errors=True)
     filas = []
     conf = fuentes_config()
+    hoy = datetime.now(timezone(timedelta(hours=-5)))
+    PIE = '© %d Agencia Presidencial de Cooperación Internacional de Colombia (APC-Colombia). Todos los derechos reservados. Resultados preliminares, actualizados el %d de %s de %d.' % (hoy.year, hoy.day, MESES[hoy.month - 1], hoy.year)
     for k in E["coops"]:
         n = k["name"]
         if n not in C:
@@ -550,9 +556,9 @@ def paginas_cooperantes(M, P, E, seed_base):
         ref_a = ref_a.replace(METODO, fte + METODO)
         ref_m = ref_m.replace(METODO, fte + METODO)
         escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
-                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a}))
+                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pie": PIE}))
         escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
-                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m}))
+                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m, "pie": PIE}))
         filas.append("| %s | %s | %s%s | %s%smision-crecer/ |" % (n, k["mod"], URL_BASE, base, URL_BASE, base))
     t = ["# Enlaces individuales de los cooperantes", "",
          "Cada enlace muestra solo los resultados de ese cooperante. No comparta esta lista fuera de APC-Colombia.", "",
@@ -609,8 +615,8 @@ def main():
     ruta_estado = os.path.join(P_CONF, "tablero_general.txt")
     estado = open(ruta_estado, encoding="utf-8").read().strip().lower() if os.path.exists(ruta_estado) else "abierto"
     if estado.startswith("cerrado"):
-        escribir(os.path.join(P_PUB, "index.html"), AVISO)
-        escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), AVISO)
+        escribir(os.path.join(P_PUB, "index.html"), AVISO.replace("__ANIO__", str(datetime.now().year)))
+        escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), AVISO.replace("__ANIO__", str(datetime.now().year)))
     else:
         escribir(os.path.join(P_PUB, "index.html"), gen_a)
         escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), gen_m)
