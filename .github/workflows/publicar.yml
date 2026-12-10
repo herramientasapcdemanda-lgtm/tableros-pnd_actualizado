@@ -8,6 +8,7 @@ on:
       - "matriz/**"
       - "plantillas/**"
       - "scripts/**"
+      - "config/tablero_general.txt"
   workflow_dispatch: {}
 
 permissions:
@@ -48,7 +49,7 @@ jobs:
           git config user.name "Publicador de tableros"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for intento in 1 2 3; do
-            git add -A publicado visor reportes
+            git add -A publicado visor reportes config
             if git diff --cached --quiet; then
               echo "No hubo cambios que guardar."
               exit 0
