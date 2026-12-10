@@ -331,6 +331,8 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
             ".reft th{font-size:12.5px;font-weight:700}.reft td:first-child,.reft th:first-child{text-align:left}"
             ".reft tr.tot td{font-weight:700}.reft .lv{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12.5px}"
             ".refnav{margin-top:12px;font-size:14px}.refnav a{font-weight:700}.refnote{font-size:13px;margin-top:8px;opacity:.85}"
+            "#princCoop summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}#princCoop summary::-webkit-details-marker{display:none}"
+            "#princCoop summary h2{margin:0}#princCoop summary .sm{font-size:13px;font-weight:700;opacity:.75}#princCoop summary .sm::after{content:' ▾'}#princCoop details[open]>summary .sm::after{content:' ▴'}#princCoop details[open]>summary{margin-bottom:6px}"
             ".ftl{margin:8px 0 4px 20px;padding:0;font-size:14px;line-height:1.55}.ftl li{margin:3px 0}"
             ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
 
@@ -345,6 +347,7 @@ function foot(){var sr=document.getElementById('src');if(sr&&sr.textContent!==C.
  var bp=document.querySelector('#secBoard .head p');if(bp&&/qué cooperantes/.test(bp.textContent))bp.textContent='Nivel de priorización de '+C.name+' en cada eje y en cada temática, calculado con el promedio de sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada eje completo; debajo, el de cada temática. Haga clic en una temática para ver sus ítems.';}
 function init(){var h=document.querySelector('header.top h1');if(h)h.textContent=C.titulo;document.title=C.titulo;
  if(!document.getElementById('refCoop')){var hd=document.querySelector('header.top');if(hd)hd.insertAdjacentHTML('afterend',C.ref);}
+ if(!document.getElementById('princCoop')){var sb=document.getElementById('secBoard')||document.getElementById('refCoop');if(sb)sb.insertAdjacentHTML('afterend',C.pri);}
  sel('bCoop');sel('selCoop');clean();foot();
  var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});var sr=document.getElementById('src');if(sr&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(sr,{childList:true,characterData:true,subtree:true});
  var f=document.getElementById('ficha');if(f&&window.MutationObserver)new MutationObserver(clean).observe(f,{childList:true,subtree:true});}
@@ -379,16 +382,71 @@ def calculos(M, P, E):
         niv = {i["row"]: nivel(E["cell"](i["row"], k["col"])) for i in E["items"]}
         if all(v is None for v in niv.values()):
             continue
-        ep = []
+        ep, c2, c1 = [], [], []
         for e in ejes7:
             L = [niv[i["row"]] for i in E["items"] if i["eje"] == e and niv[i["row"]] is not None]
             ep.append(st.mean(L) if L else 0)
+            c2.append(sum(1 for v in L if v == 2))
+            c1.append(sum(1 for v in L if v == 1))
         mc = 0
         if mce:
             tot = sum(v for _, v in wm.values()) or 100
             mc = 2 * sum(wm.get(nz(i["name"]), ("", 0))[1] * (niv[i["row"]] or 0) / 2 for i in E["items"] if i["eje"] == mce[0]) / tot
-        out[k["name"]] = {"mod": k["mod"], "ep": ep, "gen": st.mean(ep) if ep else 0, "mc": mc}
+        out[k["name"]] = {"mod": k["mod"], "ep": ep, "gen": st.mean(ep) if ep else 0, "mc": mc, "c2": c2, "c1": c1}
     return out, ejes7
+
+
+NIVEL_TXT = {"Muy alta": "muy alto", "Alta": "alto", "Media": "medio", "Baja": "bajo"}
+ORDEN_B = ["Sin priorización", "Baja", "Media", "Alta", "Muy alta"]
+
+
+def _lista(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
+
+
+def _items(n, sing, plur):
+    return "%d %s" % (n, sing if n == 1 else plur)
+
+
+def bloque_principales(nombre, C, ejes7):
+    yo = C[nombre]
+    b = [banda(v) for v in yo["ep"]]
+    pos = [i for i, v in enumerate(yo["ep"]) if v > 0]
+    li = []
+    if not pos:
+        li.append("En este ejercicio no se identificaron ítems priorizados de %s en los ejes del PND." % esc(nombre))
+    else:
+        top = max(ORDEN_B.index(b[i]) for i in pos)
+        sup = [i for i in pos if ORDEN_B.index(b[i]) == top]
+        nom = _lista([esc(ejes7[i]) for i in sup])
+        conj = "en el " + nom if len(sup) == 1 else "en los ejes " + _lista([esc(ejes7[i].split(".")[0].replace("Eje ", "")) + " (" + esc(ejes7[i].split(". ", 1)[-1]) + ")" for i in sup])
+        if ORDEN_B[top] in ("Alta", "Muy alta", "Media"):
+            li.append("Las prioridades de %s se concentran %s, con nivel %s." % (esc(nombre), conj, NIVEL_TXT[ORDEN_B[top]]))
+        else:
+            li.append("Las prioridades identificadas de %s se ubican %s." % (esc(nombre), conj))
+        sig = [i for i in pos if ORDEN_B.index(b[i]) == top - 1 and ORDEN_B[top - 1] in ("Media", "Alta")]
+        if sig:
+            if len(sig) == 1:
+                i = sig[0]
+                li.append("En el %s presenta un nivel %s." % (esc(ejes7[i]), NIVEL_TXT[b[i]]))
+            else:
+                li.append("En los ejes %s presenta un nivel %s." % (_lista([esc(ejes7[i].split(".")[0].replace("Eje ", "")) + " (" + esc(ejes7[i].split(". ", 1)[-1]) + ")" for i in sig]), NIVEL_TXT[b[sig[0]]]))
+        t2, t1 = sum(yo["c2"]), sum(yo["c1"])
+        partes = ([_items(t2, "ítem formalizado", "ítems formalizados")] if t2 else []) + \
+                 ([("%d con interés declarado" % t1) if t2 else _items(t1, "ítem con interés declarado", "ítems con interés declarado")] if t1 else [])
+        li.append("En total, en los 7 ejes tiene %s." % " y ".join(partes))
+    m = yo["mc"]; bm = banda(m)
+    if m <= 0:
+        li.append("En la Misión Crecer no se identificaron ítems priorizados en este ejercicio.")
+    elif bm == "Baja":
+        li.append("En la Misión Crecer tiene ítems priorizados (%s de 2; %s)." % (f02(m), fpc(m)))
+    else:
+        li.append("En la Misión Crecer presenta un nivel %s (%s de 2; %s)." % (NIVEL_TXT[bm], f02(m), fpc(m)))
+    nota = ('Estos resultados muestran en qué temas coinciden las prioridades identificadas de %s con las líneas del PND. '
+            'Un menor número de ítems priorizados no indica ausencia de cooperación ni de interés en esos temas: significa que no aparecen expresamente '
+            'priorizados en la información revisada para este ejercicio.' % esc(nombre))
+    return ('<section class="card col" id="princCoop"><details><summary><h2>Principales resultados</h2><span class="sm">Ver</span></summary>'
+            '<ul class="ftl">%s</ul><p class="refnote">%s</p></details></section>' % ("".join("<li>%s</li>" % x for x in li), nota))
 
 
 METODO = (
@@ -553,12 +611,13 @@ def paginas_cooperantes(M, P, E, seed_base):
         ref_a = bloque_referencia(n, C, ejes7, base + "mision-crecer/", "Ver resultados en la Misión Crecer")
         ref_m = bloque_referencia(n, C, ejes7, base, "Ver alineación con el PND por ejes y temáticas")
         fte = bloque_fuentes(E, k, conf)
+        pri = bloque_principales(n, C, ejes7)
         ref_a = ref_a.replace(METODO, fte + METODO)
         ref_m = ref_m.replace(METODO, fte + METODO)
         escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
-                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pie": PIE}))
+                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pri": pri, "pie": PIE}))
         escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
-                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m, "pie": PIE}))
+                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m, "pri": pri, "pie": PIE}))
         filas.append("| %s | %s | %s%s | %s%smision-crecer/ |" % (n, k["mod"], URL_BASE, base, URL_BASE, base))
     t = ["# Enlaces individuales de los cooperantes", "",
          "Cada enlace muestra solo los resultados de ese cooperante. No comparta esta lista fuera de APC-Colombia.", "",
