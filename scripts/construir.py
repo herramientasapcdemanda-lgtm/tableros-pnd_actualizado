@@ -294,7 +294,7 @@ REEMPLAZOS_PUBLICO = [
 ]
 
 
-def html(plantilla, seed):
+def html(plantilla, seed, coop=None):
     t = open(os.path.join(P_PLANT, plantilla), encoding="utf-8").read()
     for a, b in REEMPLAZOS_PUBLICO:
         n = t.count(a)
@@ -304,6 +304,8 @@ def html(plantilla, seed):
     j = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
     assert t.count("__SEED__") == 1 and t.count("__PAGESRC__") == 1
     t = t.replace("__SEED__", j(seed), 1).replace("__PAGESRC__", "null", 1)
+    if coop:
+        t = t.replace("</style>", CSS_COOP + "</style>", 1) + JS_COOP.replace("__COOP__", j(coop))
     # Declara la codificación para que las tildes se vean bien en cualquier servidor o al abrir el archivo
     return '<meta charset="utf-8">\n' + t
 
@@ -313,6 +315,210 @@ def escribir(ruta, contenido):
     with open(ruta, "w", encoding="utf-8", newline="\n") as f:
         f.write(contenido)
 
+
+
+# ---------------------------------------------------------------- páginas por cooperante
+P_CONF = os.path.join(RAIZ, "config")
+URL_BASE = "https://alineacion-pnd-apc.herramientas-apcdemanda.workers.dev"
+# Filas de contexto que sí se muestran al cooperante (el resto de su columna se elimina)
+FILAS_VISIBLES = {"Territorios donde se concentra", "Tipo de instrumento formal vigente", "Nombre y vigencia del instrumento",
+                  "¿Prioriza el trabajo con el sector privado?", "Mecanismo de cooperación principal",
+                  "Otro mecanismo de cooperación (opcional)", "Antecedentes de trabajo", "Tipo de actor privado",
+                  "¿Cómo entrega sus recursos?", "¿Ha financiado proyectos en Colombia en los últimos 3 años?"}
+
+CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFicha .head .ctl,#fbar{display:none!important}"
+            ".refc{overflow-x:auto}.reft{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}"
+            ".reft th,.reft td{padding:7px 10px;border-bottom:1px solid rgba(127,127,127,.25);text-align:center;vertical-align:middle}"
+            ".reft th{font-size:12.5px;font-weight:700}.reft td:first-child,.reft th:first-child{text-align:left}"
+            ".reft tr.tot td{font-weight:700}.reft .lv{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12.5px}"
+            ".refnav{margin-top:12px;font-size:14px}.refnav a{font-weight:700}.refnote{font-size:13px;margin-top:8px;opacity:.85}"
+            ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
+
+JS_COOP = """<script>(function(){var C=__COOP__;
+function sel(id){var s=document.getElementById(id);if(!s)return;var o=[].slice.call(s.options).find(function(o){return o.text===C.name});if(o&&s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}}
+var RX=/Incidencia|Declaraciones|Factores|Cambios de prioridades|Oportunidad|Tendencia/;
+function clean(){var f=document.getElementById('ficha');if(!f)return;
+ f.querySelectorAll('.st').forEach(function(st){var sp=st.querySelector('span');if(sp&&/Posici|Tendencia/.test(sp.textContent))st.remove();});
+ f.querySelectorAll('dl.ctx dt').forEach(function(dt){if(RX.test(dt.textContent)){var dd=dt.nextElementSibling;if(dd&&dd.tagName==='DD')dd.remove();dt.remove();}});
+ f.querySelectorAll('span').forEach(function(sp){if(sp.childElementCount===0&&sp.textContent.indexOf(' · el escritorio ve oportunidad aquí')>=0)sp.textContent=sp.textContent.replace(' · el escritorio ve oportunidad aquí','');});}
+function foot(){var ft=document.getElementById('foot');if(ft){[].slice.call(ft.children).forEach(function(d){if(/Sin información diligenciada/.test(d.textContent))d.remove();});ft.querySelectorAll('div').forEach(function(d){if(d.innerHTML.indexOf(' La tendencia se muestra como dato de contexto y no suma puntos.')>=0)d.innerHTML=d.innerHTML.replace(' La tendencia se muestra como dato de contexto y no suma puntos.','');});}
+ var bp=document.querySelector('#secBoard .head p');if(bp&&/qué cooperantes/.test(bp.textContent))bp.textContent='Nivel de priorización de '+C.name+' en cada eje y en cada temática, calculado con el promedio de sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada eje completo; debajo, el de cada temática. Haga clic en una temática para ver sus ítems.';}
+function init(){var h=document.querySelector('header.top h1');if(h)h.textContent=C.titulo;document.title=C.titulo;
+ if(!document.getElementById('refCoop')){var hd=document.querySelector('header.top');if(hd)hd.insertAdjacentHTML('afterend',C.ref);}
+ sel('bCoop');sel('selCoop');clean();foot();
+ var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});
+ var f=document.getElementById('ficha');if(f&&window.MutationObserver)new MutationObserver(clean).observe(f,{childList:true,subtree:true});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.addEventListener('load',function(){sel('bCoop');sel('selCoop');clean();foot();});})();</script>"""
+
+NIVEL_COL = {"Sin priorización": ("#C9CED4", "#16222C"), "Baja": ("#B7DFC2", "#16222C"), "Media": ("#74C08A", "#16222C"),
+             "Alta": ("#2E9E5B", "#FFFFFF"), "Muy alta": ("#0D5A33", "#FFFFFF")}
+
+
+def banda(v):  # v en escala 0-2
+    return "Sin priorización" if v <= 0 else "Baja" if v < 0.5 else "Media" if v < 1 else "Alta" if v < 1.5 else "Muy alta"
+
+
+def f02(v):
+    return ("%.2f" % (round(v + 1e-9, 2))).rstrip("0").rstrip(".").replace(".", ",") if v else "0"
+
+
+def fpc(v):  # v en escala 0-2
+    return ("%.1f" % (v * 50)).replace(".", ",") + " %"
+
+
+def calculos(M, P, E):
+    """Promedio por eje (0-2), alineación general y Misión Crecer de cada cooperante con información."""
+    import statistics as st
+    wm = pesos_mc(P)
+    ejes = [e["name"] for e in E["ejes"]]
+    ejes7 = [e for e in ejes if re.match(r"^Eje \d", e)]
+    mce = [e for e in ejes if re.match(r"^Misi[oó]n Crecer", e)]
+    out = {}
+    for k in E["coops"]:
+        niv = {i["row"]: nivel(E["cell"](i["row"], k["col"])) for i in E["items"]}
+        if all(v is None for v in niv.values()):
+            continue
+        ep = []
+        for e in ejes7:
+            L = [niv[i["row"]] for i in E["items"] if i["eje"] == e and niv[i["row"]] is not None]
+            ep.append(st.mean(L) if L else 0)
+        mc = 0
+        if mce:
+            tot = sum(v for _, v in wm.values()) or 100
+            mc = 2 * sum(wm.get(nz(i["name"]), ("", 0))[1] * (niv[i["row"]] or 0) / 2 for i in E["items"] if i["eje"] == mce[0]) / tot
+        out[k["name"]] = {"mod": k["mod"], "ep": ep, "gen": st.mean(ep) if ep else 0, "mc": mc}
+    return out, ejes7
+
+
+METODO = (
+    '<section class="card col" id="metodoCoop"><div class="head"><div class="t"><h2>Acerca de este ejercicio</h2></div></div><div class="met">'
+    '<h3>¿Qué es?</h3>'
+    '<p>Es un ejercicio de alineación que hizo la Agencia Presidencial de Cooperación Internacional de Colombia (APC-Colombia) para identificar en qué ejes y temáticas del Plan Nacional de Desarrollo (PND) 2026-2030 se concentran las prioridades de cada cooperante bilateral y multilateral. '
+    'Los equipos de APC-Colombia que acompañan a cada cooperante diligenciaron una matriz con las posibles prioridades de cada cooperante, según su conocimiento de su trabajo en Colombia.</p>'
+    '<h3>¿Para qué sirve?</h3>'
+    '<p>Su finalidad es tener una visión común de dónde coinciden las prioridades de cada cooperante con las del país, para orientar el diálogo y la identificación de oportunidades de cooperación. '
+    'Es una caracterización de prioridades, no una evaluación del desempeño ni de la calidad de la cooperación.</p>'
+    '<h3>¿Cómo se calificó?</h3>'
+    '<p>La matriz tiene 7 ejes del PND, cada uno con sus temáticas e ítems, y por aparte los ítems de la Misión Crecer. Cada ítem se calificó así: '
+    '<b>2</b> si la prioridad está formalizada (por ejemplo, en una estrategia, programa o acuerdo vigente); <b>1</b> si hay interés declarado; <b>0</b> si no está priorizada.</p>'
+    '<h3>¿Cómo se calculan los resultados?</h3>'
+    '<p>La nota de cada eje es el promedio de sus ítems, en la misma escala de 0 a 2 de la matriz. El porcentaje es esa nota dividida entre 2 y multiplicada por 100 (por ejemplo, 1 de 2 equivale a 50 %). '
+    'La alineación general es el promedio de los 7 ejes. La Misión Crecer se calcula aparte, como un promedio ponderado de sus 11 ítems, y no entra en la alineación general.</p>'
+    '<h3>¿Cómo se leen los niveles?</h3>'
+    '<p>Sin priorización: 0 · Baja: más de 0 y menos de 0,5 (menos de 25 %) · Media: de 0,5 a menos de 1 (25 % a menos de 50 %) · Alta: de 1 a menos de 1,5 (50 % a menos de 75 %) · Muy alta: 1,5 o más (75 % o más).</p>'
+    '<p>Un porcentaje que parece bajo no significa poca cooperación. El PND abarca muchos temas y ningún cooperante trabaja en todos: lo esperado es que cada uno se concentre en algunos ejes. '
+    'Por eso conviene leer el resultado junto con los promedios de referencia y mirar en qué ejes y temáticas se concentran las prioridades.</p>'
+    '<h3>Resultados preliminares</h3>'
+    '<p>Los resultados son preliminares. APC-Colombia está validando las alineaciones con cada cooperante que participó en el ejercicio, por lo que los valores pueden cambiar. '
+    'Si al revisar la herramienta considera necesario algún ajuste, comuníquese con su enlace territorial en APC-Colombia.</p>'
+    '</div></section>')
+
+
+def bloque_referencia(nombre, C, ejes7, otro, etiqueta_otro):
+    import statistics as st
+    yo = C[nombre]
+    grupo = [v for v in C.values() if v["mod"] == yo["mod"]]
+    gl = "bilaterales" if yo["mod"] == "Bilateral" else "multilaterales"
+    prom = lambda L: st.mean(L) if L else 0
+    filas = [("Alineación general con el PND", yo["gen"], prom([v["gen"] for v in C.values()]), prom([v["gen"] for v in grupo]), True)]
+    for i, e in enumerate(ejes7):
+        filas.append((e, yo["ep"][i], prom([v["ep"][i] for v in C.values()]), prom([v["ep"][i] for v in grupo]), False))
+    filas.append(("Misión Crecer", yo["mc"], prom([v["mc"] for v in C.values()]), prom([v["mc"] for v in grupo]), True))
+    tr = ""
+    for n, v, a, g, tot in filas:
+        b = banda(v); bg, fg = NIVEL_COL[b]
+        tr += ('<tr%s><td>%s</td><td>%s</td><td>%s</td><td><span class="lv" style="background:%s;color:%s">%s</span></td><td>%s</td><td>%s</td></tr>'
+               % (' class="tot"' if tot else "", esc(n), f02(v), fpc(v), bg, fg, b, fpc(a), fpc(g)))
+    return ('<section class="card col" id="refCoop"><div class="head"><div class="t"><h2>Resultados de %s</h2>'
+            '<p>Nota de cada eje en la escala de 0 a 2 de la matriz y su equivalente en porcentaje (nota ÷ 2 × 100), '
+            'frente a los promedios de referencia. La alineación general es el promedio de los 7 ejes; la Misión Crecer se calcula aparte, con ítems ponderados.</p></div></div>'
+            '<div class="refc"><table class="reft"><thead><tr><th>Componente</th><th>Escala 0 a 2</th><th>Porcentaje</th><th>Nivel</th>'
+            '<th>Promedio de los %d cooperantes</th><th>Promedio de los %d %s</th></tr></thead><tbody>%s</tbody></table></div>'
+            '<p class="refnote">Resultados preliminares: APC-Colombia está validando las alineaciones con cada cooperante, por lo que pueden variar. '
+            'Si considera necesario algún ajuste, comuníquese con su enlace territorial en APC-Colombia.</p>'
+            '<p class="refnav"><a href="%s">%s →</a></p></section>'
+            % (esc(nombre), len(C), len(grupo), gl, tr, otro, etiqueta_otro)) + METODO
+
+
+def esc(x):
+    return str(x).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def slug_base(n):
+    n = unicodedata.normalize("NFD", n)
+    n = "".join(ch for ch in n if unicodedata.category(ch) != "Mn").lower()
+    return re.sub(r"[^a-z0-9]+", "-", n).strip("-")[:28].strip("-")
+
+
+def enlaces(nombres):
+    import secrets
+    ruta = os.path.join(P_CONF, "enlaces.json")
+    d = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {}
+    d.setdefault("interno", "interno-" + secrets.token_hex(5))
+    co = d.setdefault("cooperantes", {})
+    for n in nombres:
+        if n not in co:
+            co[n] = slug_base(n) + "-" + secrets.token_hex(3)
+    escribir(ruta, json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+    return d
+
+
+def seed_cooperante(M, E, k):
+    hr = E["hr"]
+    visibles = {hr, hr + 1} | {i["row"] for i in E["items"]}
+    for r in range(hr + 2, len(M) + 1):
+        if txt(E["cell"](r, 3)) in FILAS_VISIBLES:
+            visibles.add(r)
+    M2 = []
+    for ri, fila in enumerate(M, 1):
+        f2 = list(fila)
+        for ci in range(4, len(f2)):
+            if ci + 1 != k["col"] or (ri >= hr and ri not in visibles):
+                f2[ci] = None
+        M2.append(f2)
+    return M2
+
+
+AVISO = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herramienta de alineación PND 2026–2030 · APC-Colombia</title><meta name="robots" content="noindex">
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;margin:0;background:#F4F6F8;color:#16222C}
+.c{max-width:620px;margin:12vh auto;background:#fff;border-radius:10px;padding:36px 40px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.o{font-size:13px;color:#5A6470;margin:0 0 10px}h1{font-size:22px;margin:0 0 16px;color:#0B3A6E}p{line-height:1.55;margin:0 0 12px}</style></head>
+<body><div class="c"><p class="o">APC-Colombia · Dirección de Gestión de Demanda de Cooperación Internacional</p>
+<h1>Herramienta de alineación con el PND 2026–2030</h1>
+<p>Esta versión de la herramienta fue actualizada.</p>
+<p>Para consultar sus resultados, solicite el enlace vigente a su enlace territorial en APC-Colombia.</p></div></body></html>
+"""
+
+
+def paginas_cooperantes(M, P, E, seed_base):
+    C, ejes7 = calculos(M, P, E)
+    d = enlaces(sorted(C))
+    co = d["cooperantes"]
+    for viejo in glob.glob(os.path.join(P_PUB, "c", "*")):
+        import shutil
+        shutil.rmtree(viejo, ignore_errors=True)
+    filas = []
+    for k in E["coops"]:
+        n = k["name"]
+        if n not in C:
+            continue
+        s = dict(seed_base); s["M"] = seed_cooperante(M, E, k)
+        base = "/c/%s/" % co[n]
+        ref_a = bloque_referencia(n, C, ejes7, base + "mision-crecer/", "Ver resultados en la Misión Crecer")
+        ref_m = bloque_referencia(n, C, ejes7, base, "Ver alineación con el PND por ejes y temáticas")
+        escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
+                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a}))
+        escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
+                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m}))
+        filas.append("| %s | %s | %s%s | %s%smision-crecer/ |" % (n, k["mod"], URL_BASE, base, URL_BASE, base))
+    t = ["# Enlaces individuales de los cooperantes", "",
+         "Cada enlace muestra solo los resultados de ese cooperante. No comparta esta lista fuera de APC-Colombia.", "",
+         "Tablero general (solo APC-Colombia): %s/%s/ · Misión Crecer: %s/%s/mision-crecer/" % (URL_BASE, d["interno"], URL_BASE, d["interno"]), "",
+         "| Cooperante | Modalidad | Alineación con el PND | Misión Crecer |", "|---|---|---|---|"] + filas
+    escribir(os.path.join(P_REP, "links_cooperantes.md"), "\n".join(t) + "\n")
+    return d, len(filas)
 
 # ---------------------------------------------------------------- principal
 def resumen_github(texto):
@@ -355,8 +561,20 @@ def main():
         return 1
 
     seed = {"M": M, "P": P, "file": nombre, "when": cuando}
-    escribir(os.path.join(P_PUB, "index.html"), html("tablero_alineacion.html", seed))
-    escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), html("tablero_mision_crecer.html", seed))
+    gen_a, gen_m = html("tablero_alineacion.html", seed), html("tablero_mision_crecer.html", seed)
+    d_enl, n_coop = paginas_cooperantes(M, P, E, seed)
+    escribir(os.path.join(P_PUB, d_enl["interno"], "index.html"), gen_a)
+    escribir(os.path.join(P_PUB, d_enl["interno"], "mision-crecer", "index.html"), gen_m)
+    ruta_estado = os.path.join(P_CONF, "tablero_general.txt")
+    estado = open(ruta_estado, encoding="utf-8").read().strip().lower() if os.path.exists(ruta_estado) else "abierto"
+    if estado.startswith("cerrado"):
+        escribir(os.path.join(P_PUB, "index.html"), AVISO)
+        escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), AVISO)
+    else:
+        escribir(os.path.join(P_PUB, "index.html"), gen_a)
+        escribir(os.path.join(P_PUB, "mision-crecer", "index.html"), gen_m)
+    notas.append("Páginas individuales generadas: %d. Tablero general en la dirección principal: %s."
+                 % (n_coop, "cerrado (muestra un aviso)" if estado.startswith("cerrado") else "abierto"))
     escribir(os.path.join(P_PUB, "_headers"),
              "/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Cache-Control: no-cache\n")
     escribir(os.path.join(P_PUB, "robots.txt"), "User-agent: *\nDisallow: /\n")
@@ -392,7 +610,8 @@ def main():
             t.append("No cambió ninguna respuesta de los ítems frente a la versión anterior.")
     if avisos:
         t += ["", "### Avisos (no impidieron publicar)"] + ["- " + a.replace("\n", "\n  ") for a in avisos]
-    t += ["", "El HTML para otras áreas quedó en la carpeta «visor» del repositorio."]
+    t += [""] + ["- " + n for n in notas]
+    t += ["", "El HTML para otras áreas quedó en la carpeta «visor» y los enlaces individuales en «reportes/links_cooperantes.md»."]
     salida = "\n".join(t)
     print(salida)
     resumen_github(salida)
