@@ -333,6 +333,7 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
             ".refnav{margin-top:12px;font-size:14px}.refnav a{font-weight:700}.refnote{font-size:13px;margin-top:8px;opacity:.85}"
             "#princCoop summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}#princCoop summary::-webkit-details-marker{display:none}"
             "#princCoop summary h2{margin:0}#princCoop summary .sm{font-size:13px;font-weight:700;opacity:.75}#princCoop summary .sm::after{content:' ▾'}#princCoop details[open]>summary .sm::after{content:' ▴'}#princCoop details[open]>summary{margin-bottom:6px}"
+            ".reft.mcw{width:auto;min-width:420px}.reft.mcw th{text-align:left}.reft.mcw td{text-align:right;width:70px}"
             ".ftl{margin:8px 0 4px 20px;padding:0;font-size:14px;line-height:1.55}.ftl li{margin:3px 0}"
             ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
 
@@ -591,6 +592,43 @@ def bloque_fuentes(E, k, conf):
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 
+def metodo_mc(E, P):
+    wm = pesos_mc(P)
+    comp, nit = {}, 0
+    for i in E["items"]:
+        if "Crecer" in i["eje"]:
+            nit += 1
+            comp[i["tema"]] = comp.get(i["tema"], 0) + wm.get(nz(i["name"]), ("", 0))[1]
+    filas = "".join('<tr><th scope="row">%s</th><td>%s</td></tr>' % (esc(k), ("%g" % v).replace(".", ",")) for k, v in comp.items())
+    pre = METODO[METODO.index("<h3>Resultados preliminares</h3>"):]
+    return ('<section class="card col" id="metodoCoop"><div class="head"><div class="t"><h2>Nota metodológica</h2></div></div><div class="met">'
+        '<h3>¿Qué es?</h3>'
+        '<p>Es un ejercicio de alineación que hizo la Agencia Presidencial de Cooperación Internacional de Colombia (APC-Colombia) con los cooperantes bilaterales y multilaterales. '
+        'Esta página presenta los resultados para la Misión Crecer de las Bases del Plan Nacional de Desarrollo (PND) 2026-2030, que agrupa motores y habilitantes del crecimiento económico. '
+        'Los equipos de APC-Colombia que acompañan a cada cooperante diligenciaron una matriz con las posibles prioridades de cada cooperante, según su conocimiento de su trabajo en Colombia.</p>'
+        '<h3>¿Para qué sirve?</h3>'
+        '<p>Su finalidad es identificar en qué componentes de la Misión Crecer coinciden las prioridades de cada cooperante con las del país, para orientar el diálogo y la identificación de oportunidades de cooperación. '
+        'Es una caracterización de prioridades, no una evaluación del desempeño ni de la calidad de la cooperación.</p>'
+        '<h3>¿Cómo se calificó?</h3>'
+        '<p>La Misión Crecer tiene %d ítems, organizados en %d componentes (motores y habilitantes). Cada ítem se calificó así: '
+        '<b>2</b> si la prioridad está formalizada (por ejemplo, en una estrategia, programa o acuerdo vigente); <b>1</b> si hay interés declarado; <b>0</b> si no está priorizada.</p>'
+        '<h3>¿Cómo se calcula el resultado?</h3>'
+        '<p>A diferencia de los ejes del PND, en la Misión Crecer cada ítem tiene un peso distinto, y los pesos suman 100. '
+        'Los pesos se definieron según el nivel de priorización que pueden tener los cooperantes en cada tema: los ítems en los que la cooperación internacional tiene mayor posibilidad de aportar '
+        '(como la formalización laboral, la formación para la empleabilidad o las habilidades digitales) tienen más peso que aquellos que dependen principalmente de la inversión y la gestión nacional '
+        '(como los macroproyectos de energía, la conexión de regiones con capital extranjero o la simplificación de trámites). '
+        'El resultado es el promedio ponderado de las calificaciones de los %d ítems, en la misma escala de 0 a 2 de la matriz. El porcentaje es esa nota dividida entre 2 y multiplicada por 100 '
+        '(por ejemplo, 1 de 2 equivale a 50 %%). La Misión Crecer se calcula aparte y no entra en la alineación general con el PND.</p>'
+        '<p>Peso de cada componente (suma de los pesos de sus ítems):</p>'
+        '<div class="refc"><table class="reft mcw"><tbody>%s</tbody></table></div>'
+        '<h3>¿Cómo se leen los niveles?</h3>'
+        '<p>Sin priorización: 0 · Baja: más de 0 y menos de 0,5 (menos de 25 %%) · Media: de 0,5 a menos de 1 (25 %% a menos de 50 %%) · Alta: de 1 a menos de 1,5 (50 %% a menos de 75 %%) · Muy alta: 1,5 o más (75 %% o más).</p>'
+        '<p>Como los ítems tienen pesos distintos, los de mayor peso cambian más el resultado. Un porcentaje que parece bajo no significa poca cooperación: '
+        'la Misión Crecer se enfoca en temas específicos de crecimiento económico y no todos los cooperantes trabajan en ellos. Por eso conviene leer el resultado junto con los promedios de referencia '
+        'y mirar en qué componentes se concentran las prioridades.</p>'
+        % (nit, len(comp), nit, filas)) + pre
+
+
 def paginas_cooperantes(M, P, E, seed_base):
     C, ejes7 = calculos(M, P, E)
     d = enlaces(sorted(C))
@@ -613,7 +651,7 @@ def paginas_cooperantes(M, P, E, seed_base):
         fte = bloque_fuentes(E, k, conf)
         pri = bloque_principales(n, C, ejes7)
         ref_a = ref_a.replace(METODO, fte + METODO)
-        ref_m = ref_m.replace(METODO, fte + METODO)
+        ref_m = ref_m.replace(METODO, fte + metodo_mc(E, P))
         escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
                  html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pri": pri, "pie": PIE}))
         escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
