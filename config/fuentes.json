@@ -1,0 +1,191 @@
+{
+  "_nota": "Fuentes de información que se muestran en la página de cada cooperante. Puede editar los textos; el nombre del cooperante debe ser igual al de la matriz. Si un cooperante no aparece aquí, se muestran las fuentes tomadas de la matriz.",
+  "cooperantes": {
+    "Estados Unidos": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Japón": [
+      "Lineamientos de la cooperación de Japón en Colombia",
+      "Reunión de alto nivel con la Agencia de Cooperación Internacional del Japón (JICA), en la que se presentaron las líneas del PND",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Canadá": [
+      "Plan Departamental 2026–2027 de Asuntos Mundiales Canadá (Global Affairs Canada, GAC)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Italia": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Noruega": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Unión Europea": [
+      "Programa Indicativo Multianual (MIP) de la Unión Europea para Colombia 2021–2027",
+      "Nuevo Programa Indicativo Multianual y estrategia Global Gateway de la Unión Europea",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Irlanda": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Suiza": [
+      "Programa de Cooperación Suiza 2025–2028: «Para una Colombia pacífica, próspera e inclusiva»",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Reino Unido": [
+      "Manifestaciones de apoyo del Reino Unido a la inversión",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "República de Corea": [
+      "Programa de País para Colombia 2026–2030 (Colombia Country Program)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Alemania": [
+      "Convenio de Cooperación Técnica entre Colombia y Alemania (suscrito el 26 de mayo de 1998, vigente desde febrero de 2000)",
+      "Convenio de Cooperación Financiera entre Colombia y Alemania (19 de julio de 2012)",
+      "Mesas técnicas bilaterales, en las que el Departamento Nacional de Planeación (DNP) presentó los pilares del PND",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Israel": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Nueva Zelanda": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Países Bajos": [
+      "Convenio de Cooperación Técnica bilateral",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Emiratos Árabes Unidos – Fondo Abu Dhabi para el Desarrollo": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "España": [
+      "Marco de Asociación para el Desarrollo Sostenible España–Colombia 2025–2029",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Francia": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Portugal": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Suecia": [
+      "Estrategia de la cooperación para el desarrollo de Suecia con Colombia 2026–2031",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Sistema de Naciones Unidas": [
+      "Marco de Cooperación de las Naciones Unidas para el Desarrollo Sostenible 2024–2027",
+      "Reuniones de alto nivel con el Gobierno nacional",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "ACNUR": [
+      "Estrategia de protección y soluciones en Colombia de la Agencia de la ONU para los Refugiados (ACNUR)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "OIM": [
+      "Estrategia de País de la Organización Internacional para las Migraciones (OIM) en Colombia 2025–2028",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "OIT": [
+      "Programa de País de la Organización Internacional del Trabajo (OIT) 2024–2027",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "OCHA": [
+      "Plan de Respuesta Humanitaria 2026",
+      "Manifestaciones de apoyo a las líneas de reconstrucción tras el sismo del 10 de agosto de 2026",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "PNUD": [
+      "Documento del Programa para Colombia 2025–2027 del Programa de las Naciones Unidas para el Desarrollo (PNUD)",
+      "Manifestaciones de apoyo a las líneas de reconstrucción tras el sismo del 10 de agosto de 2026",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "PMA": [
+      "Plan Estratégico de País 2025–2028 del Programa Mundial de Alimentos (PMA)",
+      "Manifestación de interés en las líneas del PND",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "UNICEF": [
+      "Marco de Cooperación de las Naciones Unidas para el Desarrollo Sostenible 2024–2027",
+      "Solicitud del Fondo de las Naciones Unidas para la Infancia (UNICEF) para que el nuevo PND priorice la niñez y la adolescencia",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "ONU Hábitat": [
+      "Plan Estratégico de ONU-Hábitat 2026–2029",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "ONU Mujeres": [
+      "Nota Estratégica (Programa de País) de ONU Mujeres Colombia 2025–2028",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "ONUDI": [
+      "Marco Programático País de la Organización de las Naciones Unidas para el Desarrollo Industrial (ONUDI) para Colombia 2025–2028",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "OPS/OMS": [
+      "Estrategia de cooperación «Equidad en salud para la vida» 2024–2026 de la Organización Panamericana de la Salud y Organización Mundial de la Salud (OPS/OMS)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "UNFPA": [
+      "VIII Programa de País del Fondo de Población de las Naciones Unidas (UNFPA) para Colombia 2025–2028",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "UNODC": [
+      "Marco Estratégico País 2021–2025 de la Oficina de las Naciones Unidas contra la Droga y el Delito (UNODC)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "FAO": [
+      "Marco Programático de País (MPP) 2025–2027 de la Organización de las Naciones Unidas para la Alimentación y la Agricultura (FAO)",
+      "Manifestación de interés en seguir trabajando los temas agroalimentarios en el nuevo PND",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Cruz Roja": [
+      "Política de Cooperación para el Desarrollo de la Cruz Roja y de la Media Luna Roja",
+      "Anuncio de su participación en el Puesto de Mando Unificado (PMU) de recuperación tras el sismo del 10 de agosto de 2026",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "BID": [
+      "Estrategia de País 2024–2027 del Banco Interamericano de Desarrollo (BID)",
+      "Anuncio de su vinculación a la Misión Crecer (26 de septiembre)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "CAF": [
+      "Marco de financiamiento de CAF – Banco de Desarrollo de América Latina y el Caribe para Colombia 2026–2030",
+      "Anuncio de un marco de financiamiento de USD 9.000 millones para Colombia en 2026–2030",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Banco Mundial": [
+      "Marco de Alianza con el País (Country Partnership Framework, CPF) para Colombia, años fiscales 2024–2027",
+      "Manifestaciones de apoyo a la reconstrucción territorial, el desarrollo regional, la infraestructura y la productividad",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "BCIE": [
+      "Estrategia País Colombia 2025–2027 del Banco Centroamericano de Integración Económica (BCIE)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "UNESCO": [
+      "Comisión Nacional de Cooperación con la Organización de las Naciones Unidas para la Educación, la Ciencia y la Cultura (UNESCO)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Republica Checa": [
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "MPTF": [
+      "Manual de Operaciones y Términos de Referencia de la Fase III del Fondo Multidonante de las Naciones Unidas para la Paz en Colombia (MPTF), aprobados en junio de 2023",
+      "Comité Estratégico del Fondo (abril de 2025), en el que se anunció el plan de inversión 2025–2026",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "UNMAS": [
+      "Estrategia de las Naciones Unidas contra las Minas 2019–2023 y Programa Estratégico de Acción contra las Minas para Colombia",
+      "Participación en espacios sectoriales y en la respuesta a emergencias",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "PNUMA": [
+      "Estrategia de Mediano Plazo del Programa de las Naciones Unidas para el Medio Ambiente (PNUMA); la estrategia 2026–2029 está en construcción",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ],
+    "Fondo Mundial de Lucha contra el SIDA, la Tuberculosis y la Malaria": [
+      "Subvención del Fondo Mundial, Ciclo 7 (2026–2028)",
+      "Antecedentes de trabajo del cooperante en Colombia"
+    ]
+  }
+}

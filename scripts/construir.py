@@ -321,9 +321,8 @@ def escribir(ruta, contenido):
 P_CONF = os.path.join(RAIZ, "config")
 URL_BASE = "https://alineacion-pnd-apc.herramientas-apcdemanda.workers.dev"
 # Filas de contexto que sí se muestran al cooperante (el resto de su columna se elimina)
-FILAS_VISIBLES = {"Territorios donde se concentra", "Tipo de instrumento formal vigente", "Nombre y vigencia del instrumento",
-                  "¿Prioriza el trabajo con el sector privado?", "Mecanismo de cooperación principal",
-                  "Otro mecanismo de cooperación (opcional)", "Antecedentes de trabajo", "Tipo de actor privado",
+FILAS_VISIBLES = {"Territorios donde se concentra",                   "¿Prioriza el trabajo con el sector privado?", "Mecanismo de cooperación principal",
+                  "Otro mecanismo de cooperación (opcional)", "Tipo de actor privado",
                   "¿Cómo entrega sus recursos?", "¿Ha financiado proyectos en Colombia en los últimos 3 años?"}
 
 CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFicha .head .ctl,#fbar{display:none!important}"
@@ -332,11 +331,12 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
             ".reft th{font-size:12.5px;font-weight:700}.reft td:first-child,.reft th:first-child{text-align:left}"
             ".reft tr.tot td{font-weight:700}.reft .lv{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12.5px}"
             ".refnav{margin-top:12px;font-size:14px}.refnav a{font-weight:700}.refnote{font-size:13px;margin-top:8px;opacity:.85}"
+            ".ftl{margin:8px 0 4px 20px;padding:0;font-size:14px;line-height:1.55}.ftl li{margin:3px 0}"
             ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
 
 JS_COOP = """<script>(function(){var C=__COOP__;
 function sel(id){var s=document.getElementById(id);if(!s)return;var o=[].slice.call(s.options).find(function(o){return o.text===C.name});if(o&&s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}}
-var RX=/Incidencia|Declaraciones|Factores|Cambios de prioridades|Oportunidad|Tendencia/;
+var RX=/Incidencia|Declaraciones|Factores|Cambios de prioridades|Oportunidad|Tendencia|Instrumento formal|Nombre y vigencia|Antecedentes/;
 function clean(){var f=document.getElementById('ficha');if(!f)return;
  f.querySelectorAll('.st').forEach(function(st){var sp=st.querySelector('span');if(sp&&/Posici|Tendencia/.test(sp.textContent))st.remove();});
  f.querySelectorAll('dl.ctx dt').forEach(function(dt){if(RX.test(dt.textContent)){var dd=dt.nextElementSibling;if(dd&&dd.tagName==='DD')dd.remove();dt.remove();}});
@@ -492,6 +492,43 @@ AVISO = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name
 """
 
 
+VACIOS = re.compile(r"^(n/?a|no aplica|ninguno|ningurno|no se sabe|no|sin informaci[oó]n.*)?\.?$", re.I)
+
+
+def fuentes_config():
+    ruta = os.path.join(P_CONF, "fuentes.json")
+    if os.path.exists(ruta):
+        try:
+            return json.load(open(ruta, encoding="utf-8")).get("cooperantes", {})
+        except Exception as e:
+            errores.append("config/fuentes.json no se pudo leer (%s). Se usaron las fuentes de la matriz." % e)
+    return {}
+
+
+def bloque_fuentes(E, k, conf):
+    lista = conf.get(k["name"])
+    if not lista:  # respaldo: lo que dice la matriz
+        cell, filas = E["cell"], {}
+        for r in range(E["hr"] + 2, 400):
+            c = txt(cell(r, 3))
+            if c and c not in filas:
+                filas[c] = r
+        val = lambda et: re.sub(r"\s+", " ", txt(cell(filas[et], k["col"]))).strip() if et in filas else ""
+        lista = []
+        nom = val("Nombre y vigencia del instrumento")
+        if nom and not VACIOS.match(nom):
+            lista.append(nom)
+        if val("Antecedentes de trabajo"):
+            lista.append("Antecedentes de trabajo del cooperante en Colombia")
+    li = "".join("<li>%s</li>" % esc(x) for x in lista)
+    return ('<section class="card col" id="fuentesCoop"><div class="head"><div class="t"><h2>Fuentes de información</h2>'
+            '<p>Fuentes que se emplearon para identificar las prioridades de %s en este ejercicio.</p></div></div>'
+            '<ul class="ftl">%s<li>Departamento Nacional de Planeación (DNP), Bases del Plan Nacional de Desarrollo (PND) 2026–2030, versión del 13 de noviembre de 2026: '
+            'siete ejes con sus temáticas y estrategias, y los motores y habilitantes de la Misión Crecer</li></ul>'
+            '<p class="refnote">Los ítems y preguntas guía de la matriz son una propuesta de la Dirección de Gestión de Demanda de Cooperación Internacional (DGDCI) de APC-Colombia.</p>'
+            '</section>' % (esc(k["name"]), li))
+
+
 def paginas_cooperantes(M, P, E, seed_base):
     C, ejes7 = calculos(M, P, E)
     d = enlaces(sorted(C))
@@ -500,6 +537,7 @@ def paginas_cooperantes(M, P, E, seed_base):
         import shutil
         shutil.rmtree(viejo, ignore_errors=True)
     filas = []
+    conf = fuentes_config()
     for k in E["coops"]:
         n = k["name"]
         if n not in C:
@@ -508,6 +546,9 @@ def paginas_cooperantes(M, P, E, seed_base):
         base = "/c/%s/" % co[n]
         ref_a = bloque_referencia(n, C, ejes7, base + "mision-crecer/", "Ver resultados en la Misión Crecer")
         ref_m = bloque_referencia(n, C, ejes7, base, "Ver alineación con el PND por ejes y temáticas")
+        fte = bloque_fuentes(E, k, conf)
+        ref_a = ref_a.replace(METODO, fte + METODO)
+        ref_m = ref_m.replace(METODO, fte + METODO)
         escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
                  html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a}))
         escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
