@@ -340,17 +340,19 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
 JS_COOP = """<script>(function(){var C=__COOP__;
 function sel(id){var s=document.getElementById(id);if(!s)return;var o=[].slice.call(s.options).find(function(o){return o.text===C.name});if(o&&s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}}
 var RX=/Incidencia|Declaraciones|Factores|Cambios de prioridades|Oportunidad|Tendencia|Instrumento formal|Nombre y vigencia|Antecedentes/;
-function clean(){var f=document.getElementById('ficha');if(!f)return;
- f.querySelectorAll('.st').forEach(function(st){var sp=st.querySelector('span');if(sp&&/Posici|Tendencia/.test(sp.textContent))st.remove();});
+function clean(){var fp=document.querySelector('#secFicha .head p');if(fp)fp.textContent=C.tipo==='m'?'Detalle de '+C.name+' por componente de la Misión Crecer.':'Detalle de '+C.name+' por eje y temática.';
+ var f=document.getElementById('ficha');if(!f)return;
+ f.querySelectorAll('.st').forEach(function(st){var sp=st.querySelector('span');if(sp&&(/Posici|Tendencia/.test(sp.textContent)||(C.tipo==='m'&&/Alineación con el PND/.test(sp.textContent))))st.remove();});
  f.querySelectorAll('dl.ctx dt').forEach(function(dt){if(RX.test(dt.textContent)){var dd=dt.nextElementSibling;if(dd&&dd.tagName==='DD')dd.remove();dt.remove();}});
  f.querySelectorAll('span').forEach(function(sp){if(sp.childElementCount===0&&sp.textContent.indexOf(' · el escritorio ve oportunidad aquí')>=0)sp.textContent=sp.textContent.replace(' · el escritorio ve oportunidad aquí','');});}
-function foot(){var sr=document.getElementById('src');if(sr&&sr.textContent!==C.pie)sr.textContent=C.pie;var ft=document.getElementById('foot');if(ft){[].slice.call(ft.children).forEach(function(d){if(/Sin información diligenciada/.test(d.textContent))d.remove();});ft.querySelectorAll('div').forEach(function(d){if(d.innerHTML.indexOf(' La tendencia se muestra como dato de contexto y no suma puntos.')>=0)d.innerHTML=d.innerHTML.replace(' La tendencia se muestra como dato de contexto y no suma puntos.','');});}
- var bp=document.querySelector('#secBoard .head p');if(bp&&/qué cooperantes/.test(bp.textContent))bp.textContent='Nivel de priorización de '+C.name+' en cada eje y en cada temática, calculado con el promedio de sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada eje completo; debajo, el de cada temática. Haga clic en una temática para ver sus ítems.';}
+function scrub(){var R=/El escritorio[^·]*·\s*/g;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);var n;while((n=w.nextNode())){if(/escritorio/i.test(n.nodeValue)){var v=n.nodeValue.replace(R,'');if(/escritorio/i.test(v))v='';if(v!==n.nodeValue)n.nodeValue=v;}}}
+function foot(){scrub();var sr=document.getElementById('src');if(sr&&sr.textContent!==C.pie)sr.textContent=C.pie;var ft=document.getElementById('foot');if(ft){[].slice.call(ft.children).forEach(function(d){if(/Sin información diligenciada/.test(d.textContent))d.remove();});ft.querySelectorAll('div').forEach(function(d){if(d.innerHTML.indexOf(' La tendencia se muestra como dato de contexto y no suma puntos.')>=0)d.innerHTML=d.innerHTML.replace(' La tendencia se muestra como dato de contexto y no suma puntos.','');});}
+ var bp=document.querySelector('#secBoard .head p');var bt=C.tipo==='m'?'Nivel de priorización de '+C.name+' en cada componente y en cada línea de la Misión Crecer, calculado con sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada componente; debajo, el de cada línea. Haga clic en una línea para ver sus ítems.':'Nivel de priorización de '+C.name+' en cada eje y en cada temática, calculado con el promedio de sus respuestas (formalizado, interés o no priorizado). Arriba, el nivel de cada eje completo; debajo, el de cada temática. Haga clic en una temática para ver sus ítems.';if(bp&&bp.textContent!==bt)bp.textContent=bt;}
 function init(){var h=document.querySelector('header.top h1');if(h)h.textContent=C.titulo;document.title=C.titulo;
  if(!document.getElementById('refCoop')){var hd=document.querySelector('header.top');if(hd)hd.insertAdjacentHTML('afterend',C.ref);}
  if(!document.getElementById('princCoop')){var sb=document.getElementById('secBoard')||document.getElementById('refCoop');if(sb)sb.insertAdjacentHTML('afterend',C.pri);}
  sel('bCoop');sel('selCoop');clean();foot();
- var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});var sr=document.getElementById('src');if(sr&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(sr,{childList:true,characterData:true,subtree:true});
+ var ft=document.getElementById('foot');if(ft&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(ft,{childList:true});var sbx=document.getElementById('secBoard');if(sbx&&window.MutationObserver)new MutationObserver(function(){scrub();}).observe(sbx,{childList:true,subtree:true});var sr=document.getElementById('src');if(sr&&window.MutationObserver)new MutationObserver(function(){foot();}).observe(sr,{childList:true,characterData:true,subtree:true});
  var f=document.getElementById('ficha');if(f&&window.MutationObserver)new MutationObserver(clean).observe(f,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.addEventListener('load',function(){sel('bCoop');sel('selCoop');clean();foot();});})();</script>"""
@@ -389,11 +391,18 @@ def calculos(M, P, E):
             ep.append(st.mean(L) if L else 0)
             c2.append(sum(1 for v in L if v == 2))
             c1.append(sum(1 for v in L if v == 1))
-        mc = 0
+        mc, comp, compw = 0, {}, {}
         if mce:
+            acc = {}
+            for i in E["items"]:
+                if i["eje"] == mce[0]:
+                    comp.setdefault(i["tema"], []).append(niv[i["row"]] or 0)
+                    w = wm.get(nz(i["name"]), ("", 0))[1]
+                    a = acc.setdefault(i["tema"], [0, 0]); a[0] += w * (niv[i["row"]] or 0); a[1] += w
+            compw = {k: (a / b if b else 0) for k, (a, b) in acc.items()}
             tot = sum(v for _, v in wm.values()) or 100
             mc = 2 * sum(wm.get(nz(i["name"]), ("", 0))[1] * (niv[i["row"]] or 0) / 2 for i in E["items"] if i["eje"] == mce[0]) / tot
-        out[k["name"]] = {"mod": k["mod"], "ep": ep, "gen": st.mean(ep) if ep else 0, "mc": mc, "c2": c2, "c1": c1}
+        out[k["name"]] = {"mod": k["mod"], "ep": ep, "gen": st.mean(ep) if ep else 0, "mc": mc, "c2": c2, "c1": c1, "comp": comp, "compw": compw if mce else {}}
     return out, ejes7
 
 
@@ -500,6 +509,30 @@ def bloque_referencia(nombre, C, ejes7, otro, etiqueta_otro):
             % (esc(nombre), len(C), len(grupo), gl, tr, otro, etiqueta_otro)) + METODO
 
 
+def bloque_referencia_mc(nombre, C, otro, etiqueta_otro):
+    import statistics as st
+    yo = C[nombre]
+    grupo = [v for v in C.values() if v["mod"] == yo["mod"]]
+    gl = "bilaterales" if yo["mod"] == "Bilateral" else "multilaterales"
+    prom = lambda L: st.mean(L) if L else 0
+    filas = [("Misión Crecer (resultado total)", yo["mc"], prom([v["mc"] for v in C.values()]), prom([v["mc"] for v in grupo]), True)]
+    for k in yo.get("compw", {}):
+        filas.append((k, yo["compw"][k], prom([v["compw"].get(k, 0) for v in C.values()]), prom([v["compw"].get(k, 0) for v in grupo]), False))
+    tr = ""
+    for n, v, a, g, tot in filas:
+        b = banda(v); bg, fg = NIVEL_COL[b]
+        tr += ('<tr%s><td>%s</td><td>%s</td><td>%s</td><td><span class="lv" style="background:%s;color:%s">%s</span></td><td>%s</td><td>%s</td></tr>'
+               % (' class="tot"' if tot else "", esc(n), f02(v), fpc(v), bg, fg, b, fpc(a), fpc(g)))
+    return ('<section class="card col" id="refCoop"><div class="head"><div class="t"><h2>Resultados de %s en la Misión Crecer</h2>'
+            '<p>Nota de la Misión Crecer y de cada uno de sus componentes en la escala de 0 a 2 de la matriz y su equivalente en porcentaje (nota ÷ 2 × 100), '
+            'frente a los promedios de referencia. El resultado total es el promedio ponderado de los ítems de la Misión Crecer; la nota de cada componente es el promedio ponderado de sus ítems.</p></div></div>'
+            '<div class="refc"><table class="reft"><thead><tr><th>Componente</th><th>Escala 0 a 2</th><th>Porcentaje</th><th>Nivel</th>'
+            '<th>Promedio de los %d cooperantes</th><th>Promedio de los %d %s</th></tr></thead><tbody>%s</tbody></table></div>'
+            '<p class="refnote">Resultados preliminares, sujetos a la validación técnica que APC-Colombia adelanta con los cooperantes. Si considera necesario algún ajuste, comuníquese con su enlace en APC-Colombia.</p>'
+            '<p class="refnav"><a href="%s">%s →</a></p></section>'
+            % (esc(nombre), len(C), len(grupo), gl, tr, otro, etiqueta_otro)) + METODO
+
+
 def esc(x):
     return str(x).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
@@ -523,6 +556,9 @@ def enlaces(nombres):
     return d
 
 
+RX_INTERNO = re.compile(r"escritorio|incidencia|tendencia|factores|oportunidad|cambios de prioridades|declaraciones|instrumento formal|nombre y vigencia|antecedentes", re.I)
+
+
 def seed_cooperante(M, E, k):
     hr = E["hr"]
     visibles = {hr, hr + 1} | {i["row"] for i in E["items"]}
@@ -535,6 +571,8 @@ def seed_cooperante(M, E, k):
         for ci in range(4, len(f2)):
             if ci + 1 != k["col"] or (ri >= hr and ri not in visibles):
                 f2[ci] = None
+        if ri >= hr + 2 and ri not in visibles and RX_INTERNO.search(" ".join(txt(x) for x in f2[:4] if x is not None)):
+            f2 = [None] * len(f2)
         M2.append(f2)
     return M2
 
@@ -592,6 +630,39 @@ def bloque_fuentes(E, k, conf):
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 
+def bloque_principales_mc(nombre, C):
+    import statistics as st
+    yo = C[nombre]
+    m = yo["mc"]; bm = banda(m); comp = yo.get("comp", {})
+    vals = sum(comp.values(), [])
+    n2, n1 = sum(1 for v in vals if v == 2), sum(1 for v in vals if v == 1)
+    li = []
+    if m <= 0:
+        li.append("En este ejercicio no se identificaron ítems priorizados de %s en la Misión Crecer." % esc(nombre))
+    else:
+        if bm == "Baja":
+            li.append("En la Misión Crecer, %s tiene ítems priorizados (%s de 2; %s)." % (esc(nombre), f02(m), fpc(m)))
+        else:
+            li.append("En la Misión Crecer, %s presenta un nivel %s (%s de 2; %s)." % (esc(nombre), NIVEL_TXT[bm], f02(m), fpc(m)))
+        pc = dict(yo.get("compw", {}))
+        pos = {k: v for k, v in pc.items() if v > 0}
+        top = max(ORDEN_B.index(banda(v)) for v in pos.values())
+        sup = [k for k, v in pos.items() if ORDEN_B.index(banda(v)) == top]
+        verbo = "se concentran" if ORDEN_B[top] in ("Media", "Alta", "Muy alta") else "se ubican"
+        li.append("Sus prioridades %s en %s." % (verbo, _lista(["el " + esc(k) for k in sup])))
+        otros = [k for k in pos if k not in sup]
+        if otros:
+            li.append("También tiene ítems priorizados en %s." % _lista(["el " + esc(k) for k in otros]))
+        partes = ([_items(n2, "ítem formalizado", "ítems formalizados")] if n2 else []) + \
+                 ([("%d con interés declarado" % n1) if n2 else _items(n1, "ítem con interés declarado", "ítems con interés declarado")] if n1 else [])
+        li.append("De los %d ítems de la Misión Crecer, tiene %s." % (len(vals), " y ".join(partes)))
+    nota = ('Estos resultados muestran en qué componentes de la Misión Crecer coinciden las prioridades identificadas de %s con las del país. '
+            'Un menor número de ítems priorizados no indica ausencia de cooperación ni de interés en esos temas: significa que no aparecen expresamente '
+            'priorizados en la información revisada para este ejercicio.' % esc(nombre))
+    return ('<section class="card col" id="princCoop"><details><summary><h2>Principales resultados</h2><span class="sm">Ver</span></summary>'
+            '<ul class="ftl">%s</ul><p class="refnote">%s</p></details></section>' % ("".join("<li>%s</li>" % x for x in li), nota))
+
+
 def metodo_mc(E, P):
     wm = pesos_mc(P)
     comp, nit = {}, 0
@@ -647,15 +718,15 @@ def paginas_cooperantes(M, P, E, seed_base):
         s = dict(seed_base); s["M"] = seed_cooperante(M, E, k)
         base = "/c/%s/" % co[n]
         ref_a = bloque_referencia(n, C, ejes7, base + "mision-crecer/", "Ver resultados en la Misión Crecer")
-        ref_m = bloque_referencia(n, C, ejes7, base, "Ver alineación con el PND por ejes y temáticas")
+        ref_m = bloque_referencia_mc(n, C, base, "Ver alineación con el PND por ejes y temáticas")
         fte = bloque_fuentes(E, k, conf)
         pri = bloque_principales(n, C, ejes7)
         ref_a = ref_a.replace(METODO, fte + METODO)
         ref_m = ref_m.replace(METODO, fte + metodo_mc(E, P))
         escribir(os.path.join(P_PUB, "c", co[n], "index.html"),
-                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pri": pri, "pie": PIE}))
+                 html("tablero_alineacion.html", s, {"name": n, "titulo": "Alineación de %s con el PND 2026–2030" % n, "ref": ref_a, "pri": pri, "pie": PIE, "tipo": "a"}))
         escribir(os.path.join(P_PUB, "c", co[n], "mision-crecer", "index.html"),
-                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m, "pri": pri, "pie": PIE}))
+                 html("tablero_mision_crecer.html", s, {"name": n, "titulo": "%s en la Misión Crecer del PND 2026–2030" % n, "ref": ref_m, "pri": bloque_principales_mc(n, C), "pie": PIE, "tipo": "m"}))
         filas.append("| %s | %s | %s%s | %s%smision-crecer/ |" % (n, k["mod"], URL_BASE, base, URL_BASE, base))
     t = ["# Enlaces individuales de los cooperantes", "",
          "Cada enlace muestra solo los resultados de ese cooperante. No comparta esta lista fuera de APC-Colombia.", "",
