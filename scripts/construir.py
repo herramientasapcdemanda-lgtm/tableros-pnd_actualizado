@@ -340,14 +340,22 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
 CSS_NOTA = (".refc{overflow-x:auto}.reft{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}"
             ".reft th,.reft td{padding:7px 10px;border-bottom:1px solid rgba(127,127,127,.25);vertical-align:middle}"
             ".reft.mcw{width:auto;min-width:420px}.reft.mcw th{text-align:left}.reft.mcw td{text-align:right;width:70px}"
-            ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
+            ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}"
+            "#metodoInt summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}#metodoInt summary::-webkit-details-marker{display:none}"
+            "#metodoInt summary h2{margin:0}#metodoInt summary .sm{font-size:13px;font-weight:700;opacity:.75}#metodoInt summary .sm::after{content:' ▾'}#metodoInt details[open]>summary .sm::after{content:' ▴'}#metodoInt details[open]>summary{margin-bottom:6px}")
 
 
 def con_nota(doc, nota):
-    """Agrega la nota metodológica al final del tablero general (antes del pie)."""
+    """Agrega la nota metodológica, como desplegable, antes de «Hallazgos principales» del tablero general."""
+    cab = '<section class="card col" id="metodoCoop"><div class="head"><div class="t"><h2>Nota metodológica</h2></div></div><div class="met">'
+    nota = nota.replace(cab, '<section class="card" id="metodoInt"><details><summary><h2>Nota metodológica</h2><span class="sm">Ver</span></summary><div class="met">', 1)
+    nota = nota[:nota.rfind("</section>")] + "</details></section>"
     doc = doc.replace("</style>", CSS_NOTA + "</style>", 1)
-    i = doc.rfind('<footer id="foot">')
-    return doc[:i] + nota + doc[i:] if i >= 0 else doc
+    for marca in ('<section class="card col" id="secFind"', '<footer id="foot">'):
+        i = doc.find(marca)
+        if i >= 0:
+            return doc[:i] + nota + doc[i:]
+    return doc
 
 JS_COOP = """<script>(function(){var C=__COOP__;
 function sel(id){var s=document.getElementById(id);if(!s)return;var o=[].slice.call(s.options).find(function(o){return o.text===C.name});if(o&&s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}}
