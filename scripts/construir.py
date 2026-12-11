@@ -337,6 +337,18 @@ CSS_COOP = ("#filters,#kpis,#secFind,#secHm,#secIt,.gtag,#secBoard .hctl,#secFic
             ".ftl{margin:8px 0 4px 20px;padding:0;font-size:14px;line-height:1.55}.ftl li{margin:3px 0}"
             ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
 
+CSS_NOTA = (".refc{overflow-x:auto}.reft{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}"
+            ".reft th,.reft td{padding:7px 10px;border-bottom:1px solid rgba(127,127,127,.25);vertical-align:middle}"
+            ".reft.mcw{width:auto;min-width:420px}.reft.mcw th{text-align:left}.reft.mcw td{text-align:right;width:70px}"
+            ".met{max-width:980px}.met h3{font-size:15px;margin:14px 0 4px}.met p{font-size:14px;line-height:1.55;margin:0 0 6px}")
+
+
+def con_nota(doc, nota):
+    """Agrega la nota metodológica al final del tablero general (antes del pie)."""
+    doc = doc.replace("</style>", CSS_NOTA + "</style>", 1)
+    i = doc.rfind('<footer id="foot">')
+    return doc[:i] + nota + doc[i:] if i >= 0 else doc
+
 JS_COOP = """<script>(function(){var C=__COOP__;
 function sel(id){var s=document.getElementById(id);if(!s)return;var o=[].slice.call(s.options).find(function(o){return o.text===C.name});if(o&&s.value!==o.value){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}));}}
 var RX=/Incidencia|Declaraciones|Factores|Cambios de prioridades|Oportunidad|Tendencia|Instrumento formal|Nombre y vigencia|Antecedentes/;
@@ -777,6 +789,7 @@ def main():
 
     seed = {"M": M, "P": P, "file": nombre, "when": cuando}
     gen_a, gen_m = html("tablero_alineacion.html", seed), html("tablero_mision_crecer.html", seed)
+    gen_a, gen_m = con_nota(gen_a, METODO), con_nota(gen_m, metodo_mc(E, P))
     d_enl, n_coop = paginas_cooperantes(M, P, E, seed)
     escribir(os.path.join(P_PUB, d_enl["interno"], "index.html"), gen_a)
     escribir(os.path.join(P_PUB, d_enl["interno"], "mision-crecer", "index.html"), gen_m)
